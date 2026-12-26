@@ -18,3 +18,10 @@ Go ACS server for TR-069 devices, based on libtrModern.
 
 Server runs on HTTPS port 8443 with TLS certificate cert.pem/key.pem
 (TLS_CERT/TLS_KEY env). Self-signed for development.
+
+## libtrModern integration
+
+Go uses libtrModern through cgo: `import "C"` with
+`-I/home/andrzej/libcwmp/include` and linking `libtrmodern.a`.
+Calls: `trm_codec_parse` for SOAP parsing, `trmodern_version`
+and model parameter count for status.
