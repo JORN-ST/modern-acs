@@ -1,0 +1,25 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg17
+    container_name: modern-acs-timescaledb
+    environment:
+      POSTGRES_DB: modern_acs
+      POSTGRES_USER: acs
+      POSTGRES_PASSWORD: acs
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    restart: unless-stopped
+  modern-acs:
+    build: .
+    container_name: modern-acs
+    environment:
+      DATABASE_URL: postgres://acs:acs@timescaledb:5432/modern_acs?sslmode=disable
+    ports:
+      - "8080:8080"
+    depends_on:
+      - timescaledb
+    restart: unless-stopped
+volumes:
+  timescale-data:

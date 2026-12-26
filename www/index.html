@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>modern-acs</title>
+<style>
+:root{--bg:#0b1220;--card:#111a2e;--accent:#2dd4bf;--accent2:#f59e0b;--text:#e5eefc;--muted:#93a4c3}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:16px 20px;border-bottom:2px solid var(--accent);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{margin:0;font-size:26px}h1 span{color:var(--accent)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:var(--card);color:var(--text);border:1px solid #1e2b47;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:15px}
+nav button.active{background:var(--accent);color:#04201b;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:20px}
+.card{background:var(--card);border:1px solid #1e2b47;border-radius:16px;padding:18px}
+.card h2{margin:0 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.big{font-size:36px;font-weight:700;color:var(--accent)}
+.warn{color:var(--accent2)}
+table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #1e2b47;text-align:left}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#064e3b;color:#6ee7b7;font-size:13px}
+section{display:none}section.active{display:block}
+footer{padding:20px;color:var(--muted)}
+@media(max-width:600px){.grid{padding:12px;gap:12px}.big{font-size:28px}td,th{padding:8px;font-size:14px}h1{font-size:22px}}
+</style></head><body>
+<header>
+<h1>modern<span>-acs</span></h1>
+<nav>
+<button class="active" onclick="show('dash',this)">Dashboard</button>
+<button onclick="show('devs',this)">Devices</button>
+<button onclick="show('model',this)">Model</button>
+<button onclick="show('status',this)">Status</button>
+<button onclick="show('backup',this)">Backup</button>
+<button onclick="show('telemetry',this)">Live telemetry</button>
+<button onclick="show('addont',this)">Add ONT</button>
+</nav>
+</header>
+<section id="dash" class="active">
+<div class="grid">
+<div class="card"><h2>Registered ONT</h2><div class="big" id="devices">…</div></div>
+<div class="card"><h2>Server uptime</h2><div class="big" id="uptime">…</div></div>
+<div class="card"><h2>Sessions OK</h2><div class="big" id="ok">…</div></div>
+<div class="card"><h2>Errors</h2><div class="big warn" id="errors">…</div></div>
+<div class="card"><h2>Rejected (no serial)</h2><div class="big warn" id="rejected">…</div></div>
+<div class="card"><h2>Model parameters</h2><div class="big">3832</div>TR-181 Device:2.14</div>
+<div class="card"><h2>libtrModern</h2><div class="big" id="lib">…</div>kodek v1</div>
+</div>
+</section>
+<section id="devs">
+<div class="grid"><div class="card" style="grid-column:1/-1">
+<h2>Devices ONT</h2>
+<table><thead><tr><th>ID</th><th>Status</th><th>Sessions</th><th>RPC queue</th><th>Last seen</th></tr></thead>
+<tbody id="devrows"></tbody></table>
+<div id="devdetail"></div>
+</div></div>
+</section>
+<section id="model">
+<div class="grid">
+<div class="card"><h2>Model</h2><div class="big">Device:2.14</div>3832 parameters, 471 objects</div>
+<div class="card"><h2>Generator</h2><div class="big">Py + Rust</div>golden test PASS</div>
+<div class="card"><h2>Backup</h2><div class="big">SQLite</div>3.55.0, schema v1</div>
+</div>
+</section>
+<section id="status">
+<div class="grid"><div class="card" style="grid-column:1/-1"><h2>Server status</h2><pre id="raw">…</pre></div></div>
+</section>
+<section id="backup">
+<div class="grid">
+<div class="card"><h2>Backup SQLite</h2><p>Download the devices and RPC queue database file.</p>
+<a href="/api/backup"><button style="background:var(--accent);border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer">Download backup .db</button></a></div>
+<div class="card"><h2>Restore settings</h2><p>Upload a SQLite backup file. Applied after server restart.</p>
+<input type="file" id="restoreFile" accept=".db">
+<button onclick="restore()" style="background:var(--accent2);border:0;border-radius:999px;padding:10px 20px;font-weight:700;cursor:pointer">Restore</button>
+<p id="restoreMsg"></p></div>
+</div>
+</section>
+<section id="telemetry">
+<div class="grid">
+<div class="card"><h2>Average laser RSSI</h2><div class="big" id="avgRssi">…</div>dBm</div>
+<div class="card"><h2>Average temperature</h2><div class="big" id="avgTemp">…</div>°C</div>
+<div class="card"><h2>Telemetry samples</h2><div class="big" id="telCount">…</div></div>
+</div>
+<div class="grid"><div class="card" style="grid-column:1/-1">
+<h2>Latest ONT samples live</h2>
+<table><thead><tr><th>Device</th><th>Parameter</th><th>Value</th></tr></thead>
+<tbody id="telrows"></tbody></table>
+</div></div>
+</section>
+<section id="addont">
+<div class="grid"><div class="card" style="grid-column:1/-1">
+<h2>Add ONT, LAN / WAN / VLAN settings</h2>
+<table>
+<tr><td>Serial (OUI-ONT-SERIAL)</td><td><input id="fSerial" size="32" placeholder="27A71C-ONT-1B3EF291BF16"></td></tr>
+<tr><td>LAN IP</td><td><input id="fLanIp" value="192.168.1.1"></td></tr>
+<tr><td>LAN mask</td><td><input id="fLanMask" value="255.255.255.0"></td></tr>
+<tr><td>DHCP server</td><td><input type="checkbox" id="fDhcp" checked></td></tr>
+<tr><td>WAN mode</td><td><select id="fWanMode"><option>PPPoE</option><option>DHCP</option><option>Static</option><option>Bridge</option></select></td></tr>
+<tr><td>WAN VLAN</td><td><input id="fWanVlan" type="number" value="35"></td></tr>
+<tr><td>LAN VLAN</td><td><input id="fLanVlan" type="number" value="1"></td></tr>
+<tr><td>PPPoE user</td><td><input id="fPppoe"></td></tr>
+</table>
+<button onclick="addOnt()" style="background:var(--accent);border:0;border-radius:999px;padding:10px 24px;font-weight:700;cursor:pointer;margin-top:12px">Add ONT</button>
+<p id="addMsg"></p>
+</div></div>
+</section>
+<footer>modern-acs Go + libtrModern &middot; refresh every 5 s</footer>
+<script>
+function show(id,btn){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function fmtUptime(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return (d?d+'d ':'')+h+'h '+m+'m '+x+'s'}
+async function refresh(){
+ const st=await (await fetch('/api/status')).json();
+ devices.textContent=st.devices; uptime.textContent=fmtUptime(st.uptime_s);
+ ok.textContent=st.ok; errors.textContent=st.errors; rejected.textContent=st.rejected; lib.textContent=st.lib;
+ raw.textContent=JSON.stringify(st,null,2);
+ const devs=await (await fetch('/api/devices')).json();
+ devrows.innerHTML=devs.slice(0,100).map(d=>`<tr onclick="showDevice('${d.id}')" style="cursor:pointer"><td>${d.id}</td><td><span class="badge">online</span></td><td>${d.sessions}</td><td>${d.queue}</td><td>${new Date(d.last_seen*1000).toLocaleTimeString()+' ('+Math.max(0,Math.floor(Date.now()/1000)-d.last_seen)+'s ago)'}</td></tr>`).join('');
+}
+async function restore(){const f=document.getElementById('restoreFile').files[0];if(!f)return;const r=await fetch('/api/restore',{method:'POST',body:await f.arrayBuffer()});document.getElementById('restoreMsg').textContent=await r.text()}
+async function refreshTel(){
+ const tel=await (await fetch('/api/telemetry')).json();
+ telCount.textContent=tel.length;
+ telrows.innerHTML=tel.map(t=>`<tr><td>${t.device}</td><td>${t.param}</td><td>${t.value}</td></tr>`).join('');
+ const rssi=tel.filter(t=>t.param=='rssi_dbm'); if(rssi.length) avgRssi.textContent=(rssi.reduce((a,t)=>a+t.value,0)/rssi.length).toFixed(1);
+ const temp=tel.filter(t=>t.param=='temp_c'); if(temp.length) avgTemp.textContent=(temp.reduce((a,t)=>a+t.value,0)/temp.length).toFixed(1);
+}
+let liveDevice=null;
+async function showDevice(id){liveDevice=id;
+ const tel=await (await fetch('/api/device-telemetry?device='+encodeURIComponent(id))).json();
+ const latest={}; tel.forEach(t=>{if(!(t.param in latest)) latest[t.param]=t.value});
+ const key=await (await fetch('/api/key-params?device='+encodeURIComponent(id))).json();
+ devdetail.innerHTML='<h2>Key parameters: '+id+'</h2><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>'+
+  key.map(t=>`<tr><td>${t.param}</td><td>${t.value}</td></tr>`).join('')+'</tbody></table><h2>Telemetry: '+id+'</h2><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>'+
+  Object.entries(latest).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')+'</tbody></table>';
+}
+async function addOnt(){
+ const body={serial:fSerial.value,lan_ip:fLanIp.value,lan_mask:fLanMask.value,dhcp:fDhcp.checked,
+  wan_mode:fWanMode.value,wan_vlan:+fWanVlan.value,lan_vlan:+fLanVlan.value,pppoe_user:fPppoe.value};
+ const r=await fetch('/api/ont',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ addMsg.textContent=await r.text(); refresh();
+}
+refresh(); refreshTel(); setInterval(()=>{refresh();refreshTel();if(liveDevice)showDevice(liveDevice)},5000);
+</script>
+</body></html>

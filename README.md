@@ -1,0 +1,12 @@
+# modern-acs
+
+Go ACS server for TR-069 devices, based on libtrModern.
+
+- Panel: http://100.94.125.103:8080/ via Tailscale, English mobile UI.
+- Menu: Dashboard, Devices, Model, Status, Backup, Live telemetry, Add ONT.
+- CWMP endpoint /cwmp with serial validation and rejection counters.
+- Profiles per device group by OUI, LAN/WAN/VLAN settings,
+  AES-256-GCM encryption of sensitive values.
+- Database: TimescaleDB/PostgreSQL 17 in Docker, telemetry hypertable.
+- ONT simulator for 1000 devices in tools/ont-sim.
+- Tests: go vet, go test 8/8, scripts/ci.sh.
