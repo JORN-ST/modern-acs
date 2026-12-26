@@ -1,3 +1,5 @@
 modern-acs
 *.db
 *.db.restore
+cert.pem
+key.pem

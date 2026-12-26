@@ -339,5 +339,14 @@ func main() {
 	http.HandleFunc("/api/status", statusHandler)
 	http.Handle("/", securityHeaders(http.FileServer(http.Dir("www"))))
 	log.Println("modern-acs :8080 panel, /cwmp endpoint")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	cert := os.Getenv("TLS_CERT")
+	key := os.Getenv("TLS_KEY")
+	if cert == "" {
+		cert = "cert.pem"
+	}
+	if key == "" {
+		key = "key.pem"
+	}
+	log.Printf("modern-acs HTTPS on :8443")
+	log.Fatal(http.ListenAndServeTLS(":8443", cert, key, nil))
 }
