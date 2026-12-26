@@ -1,5 +1,8 @@
 # modern-acs
 
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8) ![TimescaleDB](https://img.shields.io/badge/TimescaleDB-PostgreSQL-blue) ![Docker](https://img.shields.io/badge/Docker-compose-blue) ![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-red)
+
+
 Go ACS server for TR-069 devices, based on libtrModern.
 
 - Panel: http://100.94.125.103:8080/ via Tailscale, English mobile UI.
