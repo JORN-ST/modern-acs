@@ -109,7 +109,7 @@ func backupHandler(w http.ResponseWriter, r *http.Request) {
 
 func restoreHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "POST only", 405)
+		http.Error(w, "POST only", http.StatusMethodNotAllowed)
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
@@ -262,7 +262,7 @@ func ontHandler(w http.ResponseWriter, r *http.Request) {
 
 func modelValuesHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "POST only", 405)
+		http.Error(w, "POST only", http.StatusMethodNotAllowed)
 		return
 	}
 	var payload struct {
