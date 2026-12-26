@@ -24,7 +24,6 @@ func TestStore(t *testing.T) {
 	}
 }
 
-
 func TestCwmpInform(t *testing.T) {
 	s, _ := NewStore(":memory:")
 	store = s

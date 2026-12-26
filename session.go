@@ -11,10 +11,10 @@ import (
 )
 
 type Device struct {
-	ID        string
-	LastSeen  time.Time
-	Sessions  int
-	Queue     []string
+	ID       string
+	LastSeen time.Time
+	Sessions int
+	Queue    []string
 }
 
 type Store struct {
@@ -25,7 +25,9 @@ type Store struct {
 
 func NewStore(path string) (*Store, error) {
 	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" { dsn = path }
+	if dsn == "" {
+		dsn = path
+	}
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return nil, err

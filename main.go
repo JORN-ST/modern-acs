@@ -12,13 +12,13 @@ package main
 */
 import "C"
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
 	"strings"
-	"encoding/json"
 	"time"
 	"unsafe"
 )
@@ -92,7 +92,9 @@ func devicesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	fmt.Fprintf(w, "[")
 	for i, d := range store.Devices() {
-		if i > 0 { fmt.Fprintf(w, ",") }
+		if i > 0 {
+			fmt.Fprintf(w, ",")
+		}
 		fmt.Fprintf(w, `{"id":"%s","sessions":%d,"queue":%d,"last_seen":%d}`, d.ID, d.Sessions, len(d.Queue), d.LastSeen.Unix())
 	}
 	fmt.Fprintf(w, "]")
@@ -152,12 +154,12 @@ func securityHeaders(next http.Handler) http.Handler {
 }
 
 type Telemetry struct {
-	Device string  `json:"device"`
-	RSSI   float64 `json:"rssi_dbm"`
+	Device  string  `json:"device"`
+	RSSI    float64 `json:"rssi_dbm"`
 	TxPower float64 `json:"tx_dbm"`
-	Temp   float64 `json:"temp_c"`
-	Uptime int64   `json:"uptime_s"`
-	FEC    int64   `json:"fec_errors"`
+	Temp    float64 `json:"temp_c"`
+	Uptime  int64   `json:"uptime_s"`
+	FEC     int64   `json:"fec_errors"`
 }
 
 func telemetryHandler(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +189,9 @@ func telemetryHandler(w http.ResponseWriter, r *http.Request) {
 		var d, p string
 		var v float64
 		rows.Scan(&d, &p, &v)
-		if !first { fmt.Fprintf(w, ",") }
+		if !first {
+			fmt.Fprintf(w, ",")
+		}
 		first = false
 		fmt.Fprintf(w, `{"device":"%s","param":"%s","value":%v}`, d, p, v)
 	}
@@ -206,7 +210,9 @@ func deviceTelemetryHandler(w http.ResponseWriter, r *http.Request) {
 		var value float64
 		var ts interface{}
 		rows.Scan(&param, &value, &ts)
-		if !first { fmt.Fprintf(w, ",") }
+		if !first {
+			fmt.Fprintf(w, ",")
+		}
 		first = false
 		fmt.Fprintf(w, `{"param":"%s","value":%v}`, param, value)
 	}
@@ -214,13 +220,13 @@ func deviceTelemetryHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type OntSettings struct {
-	Serial   string `json:"serial"`
-	LANIP    string `json:"lan_ip"`
-	LANMask  string `json:"lan_mask"`
-	DHCP     bool   `json:"dhcp"`
-	WANMode  string `json:"wan_mode"`
-	WANVLAN  int    `json:"wan_vlan"`
-	LANVLAN  int    `json:"lan_vlan"`
+	Serial    string `json:"serial"`
+	LANIP     string `json:"lan_ip"`
+	LANMask   string `json:"lan_mask"`
+	DHCP      bool   `json:"dhcp"`
+	WANMode   string `json:"wan_mode"`
+	WANVLAN   int    `json:"wan_vlan"`
+	LANVLAN   int    `json:"lan_vlan"`
 	PPPoEUser string `json:"pppoe_user"`
 }
 
@@ -237,13 +243,13 @@ func ontHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		settings := map[string]string{
-			"Device.IP.Interface.1.IPv4Address.1.IPAddress": o.LANIP,
+			"Device.IP.Interface.1.IPv4Address.1.IPAddress":  o.LANIP,
 			"Device.IP.Interface.1.IPv4Address.1.SubnetMask": o.LANMask,
-			"Device.DHCPv4.Server.Enable": fmt.Sprintf("%v", o.DHCP),
-			"Device.Ethernet.VLANTermination.1.VLANID": fmt.Sprintf("%d", o.WANVLAN),
-			"Device.Ethernet.VLANTermination.2.VLANID": fmt.Sprintf("%d", o.LANVLAN),
-			"Device.PPP.Interface.1.Username": o.PPPoEUser,
-			"WAN.Mode": o.WANMode,
+			"Device.DHCPv4.Server.Enable":                    fmt.Sprintf("%v", o.DHCP),
+			"Device.Ethernet.VLANTermination.1.VLANID":       fmt.Sprintf("%d", o.WANVLAN),
+			"Device.Ethernet.VLANTermination.2.VLANID":       fmt.Sprintf("%d", o.LANVLAN),
+			"Device.PPP.Interface.1.Username":                o.PPPoEUser,
+			"WAN.Mode":                                       o.WANMode,
 		}
 		saveProfile(store.db, Profile{Name: "ont-" + o.Serial, MatchOUI: strings.SplitN(o.Serial, "-", 2)[0], Settings: settings})
 		store.Touch(o.Serial)
@@ -301,7 +307,9 @@ func keyParamsHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		if !first { fmt.Fprintf(w, ",") }
+		if !first {
+			fmt.Fprintf(w, ",")
+		}
 		first = false
 		fmt.Fprintf(w, `{"param":"%s","value":"%s"}`, param, value)
 	}
@@ -311,7 +319,9 @@ func keyParamsHandler(w http.ResponseWriter, r *http.Request) {
 func main() {
 	var err error
 	store, err = NewStore("modern-acs.db")
-	if err != nil { log.Fatal(err) }
+	if err != nil {
+		log.Fatal(err)
+	}
 	initProfiles(store.db)
 	store.db.Exec("SELECT create_hypertable('telemetry','time', if_not_exists => TRUE)")
 	saveProfile(store.db, Profile{Name: "default", Settings: map[string]string{"Device.ManagementServer.PeriodicInformInterval": "3600"}})
