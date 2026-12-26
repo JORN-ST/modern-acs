@@ -27,6 +27,9 @@ jobs:
           sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
           cmake -S libtrModern -B libtrModern/build -G Ninja
           cmake --build libtrModern/build
+          sudo mkdir -p /home/andrzej/libcwmp/build-gcc
+          sudo cp -r libtrModern/include /home/andrzej/libcwmp/
+          sudo cp libtrModern/build/libtrmodern.a /home/andrzej/libcwmp/build-gcc/
       - name: gofmt check
         run: test -z "$(gofmt -l .)"
       - name: staticcheck
