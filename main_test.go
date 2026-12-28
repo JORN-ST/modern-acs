@@ -3,15 +3,28 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
 
-func TestStore(t *testing.T) {
-	s, err := NewStore(":memory:")
+func newTestStore(t *testing.T) *Store {
+	t.Helper()
+	dsn := os.Getenv("ACS_MODEL_TEST_DSN")
+	if dsn == "" {
+		t.Skip("ACS_MODEL_TEST_DSN is required for PostgreSQL integration tests")
+	}
+	t.Setenv("DATABASE_URL", dsn)
+	s, err := NewStore(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = s.db.Close() })
+	return s
+}
+
+func TestStore(t *testing.T) {
+	s := newTestStore(t)
 	d := s.Touch("ONT-1")
 	if d.Sessions != 1 {
 		t.Fatalf("sessions=%d", d.Sessions)
@@ -25,9 +38,11 @@ func TestStore(t *testing.T) {
 }
 
 func TestCwmpInform(t *testing.T) {
-	s, _ := NewStore(":memory:")
+	s := newTestStore(t)
+	previous := store
+	t.Cleanup(func() { store = previous })
 	store = s
-	body := `<soap:Envelope><soap:Header><cwmp:ID>ONT-9</cwmp:ID></soap:Header><soap:Body><cwmp:Inform/></soap:Body></soap:Envelope>`
+	body := `<soap:Envelope><soap:Header><cwmp:ID>27A71C-ONT-000000000009</cwmp:ID></soap:Header><soap:Body><cwmp:Inform/></soap:Body></soap:Envelope>`
 	req := httptest.NewRequest(http.MethodPost, "/cwmp", strings.NewReader(body))
 	rec := httptest.NewRecorder()
 	cwmpHandler(rec, req)
@@ -49,6 +64,9 @@ func TestCwmpGarbage(t *testing.T) {
 }
 
 func TestStatus(t *testing.T) {
+	previous := store
+	t.Cleanup(func() { store = previous })
+	store = &Store{devices: make(map[string]*Device)}
 	req := httptest.NewRequest(http.MethodGet, "/api/status", nil)
 	rec := httptest.NewRecorder()
 	statusHandler(rec, req)
@@ -58,7 +76,7 @@ func TestStatus(t *testing.T) {
 }
 
 func TestProfiles(t *testing.T) {
-	s, _ := NewStore(":memory:")
+	s := newTestStore(t)
 	initProfiles(s.db)
 	saveProfile(s.db, Profile{Name: "default", Settings: map[string]string{"a": "1"}})
 	saveProfile(s.db, Profile{Name: "rtl960", MatchOUI: "27A71C", Settings: map[string]string{"a": "2", "b": "3"}})
@@ -91,9 +109,17 @@ func TestTelemetryStruct(t *testing.T) {
 }
 
 func TestSerialFormat(t *testing.T) {
-	id := "27A71C-ONT-1B3EF291BF16"
-	parts := strings.Split(id, "-")
-	if len(parts) != 3 || len(parts[0]) != 6 || len(parts[2]) != 12 {
-		t.Fatalf("serial format %s", id)
+	for _, tc := range []struct {
+		serial string
+		want   bool
+	}{
+		{"27A71C-ONT-1B3EF291BF16", true},
+		{"27A71C-ONT-123", false},
+		{"27A71Z-ONT-1B3EF291BF16", false},
+		{"", false},
+	} {
+		if got := validSerial(tc.serial); got != tc.want {
+			t.Errorf("validSerial(%q) = %t, want %t", tc.serial, got, tc.want)
+		}
 	}
 }
