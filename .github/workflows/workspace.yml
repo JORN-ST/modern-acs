@@ -1,0 +1,51 @@
+name: Workspace, field rates and docs
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+  metrics:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -race fields.go fields_test.go
+      - uses: actions/checkout@v4
+        with:
+          repository: JORN-ST/libtrModern
+          ref: c223b574c11ac4e0902af3a121ba1fcd379373d6
+          path: libtrModern-ci
+      - name: Build pinned C dependency
+        run: |
+          cmake -S libtrModern-ci -B libtrModern-ci/build
+          cmake --build libtrModern-ci/build --target trmodern -j2
+          sudo mkdir -p /home/andrzej/libcwmp/build-gcc
+          sudo cp -r libtrModern-ci/include /home/andrzej/libcwmp/
+          sudo cp libtrModern-ci/build/libtrmodern.a /home/andrzej/libcwmp/build-gcc/
+      - run: go test -race -run 'TestFieldRates|TestFieldRateEndpoint|TestModelFieldCommitAccounting' -v .
+      - run: go build -o /tmp/modern-acs .
+  doxygen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y doxygen
+      - run: mkdir -p build/docs && doxygen Doxyfile && test -s build/docs/html/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modern-acs-doxygen-0.2.3
+          path: build/docs/html/

@@ -3,3 +3,8 @@ modern-acs
 *.db.restore
 cert.pem
 key.pem
+
+node_modules/
+test-results/
+playwright-report/
+build/

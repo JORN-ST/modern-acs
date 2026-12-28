@@ -1,0 +1,11 @@
+{
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  },
+  "name": "modern-acs-ui",
+  "version": "0.2.3",
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  }
+}

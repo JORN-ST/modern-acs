@@ -1,27 +1,43 @@
-# modern-acs
+# Modern:ACS
 
-![Go](https://img.shields.io/badge/Go-1.27-00ADD8) ![TimescaleDB](https://img.shields.io/badge/TimescaleDB-PostgreSQL-blue) ![Docker](https://img.shields.io/badge/Docker-compose-blue) ![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-red)
+Go ACS server for TR-069 devices based on libtrModern, with a responsive
+network workspace and TimescaleDB/PostgreSQL telemetry.
 
+**Current version: 0.2.3** (cumulative 0.2.1, 0.2.2, 0.2.3 feature increments).
 
-Go ACS server for TR-069 devices, based on libtrModern.
+- Drive-inspired independent visual design, desktop sidebar, mobile drawer,
+  device search, pagination, device details, telemetry, status and forms.
+- Live model-field counts for the last approximately 1 second, 1 minute and
+  process-lifetime total; successful committed model value updates only.
+- UI languages: English, Polish, German, Simplified Chinese and Spanish.
+  Choice stays in the browser; protocol identifiers and raw API JSON remain unchanged.
+- HTTPS on port 8443; access through a private network such as Tailscale.
+  A self-signed development certificate is not browser-trusted by default.
+- CWMP endpoint /cwmp with serial validation; device profiles and model values.
+- Legacy SQLite download/staging endpoints retained; not a full PostgreSQL backup.
 
-- Panel: https://100.94.125.103:8443/ via Tailscale, English mobile UI.
-- Menu: Dashboard, Devices, Model, Status, Backup, Live telemetry, Add ONT.
-- CWMP endpoint /cwmp with serial validation and rejection counters.
-- Profiles per device group by OUI, LAN/WAN/VLAN settings,
-  AES-256-GCM encryption of sensitive values.
-- Database: TimescaleDB/PostgreSQL 17 in Docker, telemetry hypertable.
-- ONT simulator for 1000 devices in tools/ont-sim.
-- Tests: go vet, go test 8/8, scripts/ci.sh.
+## Build and verification
 
-## HTTPS
+Go 1.27, libtrModern C library and PostgreSQL are required for the native ACS.
+The existing cgo include/library location is configured in main.go. Provide
+DATABASE_URL, TLS_CERT and TLS_KEY through your local environment. Never commit
+credentials or keys.
 
-Server runs on HTTPS port 8443 with TLS certificate cert.pem/key.pem
-(TLS_CERT/TLS_KEY env). Self-signed for development.
+```bash
+go build -o modern-acs .
+go test -race fields.go fields_test.go
+npm ci
+npx playwright install chromium
+npx playwright test
+mkdir -p build/docs
+doxygen Doxyfile
+```
 
-## libtrModern integration
+Doxygen HTML is generated at build/docs/html/index.html. The browser test suite
+uses mocked APIs and never submits changes to a live ACS. The standalone counter
+tests are independent of cgo. Existing backend CI and container limitations are
+tracked separately; do not infer production readiness from a dashboard test.
 
-Go uses libtrModern through cgo: `import "C"` with
-`-I/home/andrzej/libcwmp/include` and linking `libtrmodern.a`.
-Calls: `trm_codec_parse` for SOAP parsing, `trmodern_version`
-and model parameter count for status.
+[Workspace guide](docs/WORKSPACE.md) · [HTTP API and metrics](docs/API.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) ·
+[Roadmap](ROADMAP.md) · [Development policy](DEVELOPMENT_POLICY.md).

@@ -273,14 +273,33 @@ func modelValuesHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), 400)
 		return
 	}
-	store.db.Exec(`CREATE TABLE IF NOT EXISTS model_values(
-		device TEXT, param TEXT, value TEXT, PRIMARY KEY(device,param))`)
-	for k, v := range payload.Values {
-		store.db.Exec(`INSERT INTO model_values(device,param,value) VALUES($1,$2,$3)
-			ON CONFLICT(device,param) DO UPDATE SET value=EXCLUDED.value`, payload.Device, k, v)
+	// Count only fields committed successfully as one database transaction.
+	// Repeated updates count again; failed/rolled-back writes count zero.
+	tx, err := store.db.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "model values storage unavailable", http.StatusServiceUnavailable)
+		return
 	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(r.Context(), `CREATE TABLE IF NOT EXISTS model_values(
+		device TEXT, param TEXT, value TEXT, PRIMARY KEY(device,param))`); err != nil {
+		http.Error(w, "model values storage unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	for k, v := range payload.Values {
+		if _, err := tx.ExecContext(r.Context(), `INSERT INTO model_values(device,param,value) VALUES($1,$2,$3)
+			ON CONFLICT(device,param) DO UPDATE SET value=EXCLUDED.value`, payload.Device, k, v); err != nil {
+			http.Error(w, "model values storage failed", http.StatusServiceUnavailable)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "model values commit failed", http.StatusServiceUnavailable)
+		return
+	}
+	committedFields.add(time.Since(fieldsSince), uint64(len(payload.Values)))
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"device":"%s","stored":%d}`, payload.Device, len(payload.Values))
+	json.NewEncoder(w).Encode(map[string]any{"device": payload.Device, "stored": len(payload.Values)})
 }
 
 var keyParams = []string{
@@ -337,6 +356,7 @@ func main() {
 	http.HandleFunc("/api/restore", restoreHandler)
 	http.HandleFunc("/cwmp", cwmpHandler)
 	http.HandleFunc("/api/status", statusHandler)
+	http.HandleFunc("/api/field-rate", fieldRateHandler)
 	http.Handle("/", securityHeaders(http.FileServer(http.Dir("www"))))
 	log.Println("modern-acs :8080 panel, /cwmp endpoint")
 	cert := os.Getenv("TLS_CERT")
