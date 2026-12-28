@@ -51,11 +51,12 @@ jobs:
           sudo mkdir -p /home/andrzej/libcwmp/build-gcc
           sudo cp -r libtrModern-ci/include /home/andrzej/libcwmp/
           sudo cp libtrModern-ci/build/libtrmodern.a /home/andrzej/libcwmp/build-gcc/
-      - run: go test -race -run 'TestFieldRates|TestFieldRateEndpoint|TestModelFieldCommitAccounting' -v .
-      - name: Model-browser PostgreSQL integration
+      - name: Static analysis with go vet
+        run: go vet ./...
+      - name: Full Go suite with race detector and PostgreSQL
         env:
           ACS_MODEL_TEST_DSN: postgres://acs_test:acs_test@127.0.0.1:5432/acs_test?sslmode=disable
-        run: go test -race -count=1 -run TestModelBrowser -v .
+        run: go test -race -count=1 -timeout=5m -v ./...
       - run: go build -o /tmp/modern-acs .
   doxygen:
     runs-on: ubuntu-24.04
