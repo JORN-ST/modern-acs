@@ -26,7 +26,7 @@ type fieldTestConnector struct{ state *fieldTestState }
 func (c fieldTestConnector) Connect(context.Context) (driver.Conn, error) {
 	return &fieldTestConn{state: c.state}, nil
 }
-func (c fieldTestConnector) Driver() driver.Driver { return fieldTestDriver{state: c.state} }
+func (c fieldTestConnector) Driver() driver.Driver { return fieldTestDriver(c) }
 
 type fieldTestDriver struct{ state *fieldTestState }
 
