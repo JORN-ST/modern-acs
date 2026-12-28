@@ -9,6 +9,7 @@
 | GET /api/telemetry | Latest telemetry samples |
 | GET /api/device-telemetry?device=ID | Device-specific latest samples |
 | GET /api/key-params?device=ID | Selected TR-181 values |
+| GET /api/device-model?device=ID | Paginated read-only object groups and received fields |
 | GET /api/field-rate | Model field window counters and total |
 | GET /api/backup | Existing legacy SQLite file |
 
@@ -45,3 +46,27 @@ allocate per field. Rate accounting is separate from network throughput.
 The frontend retains last successful dashboard data on partial API errors and
 shows a connection warning. Unavailable rate values display a dash rather than
 invented zero; a zero from the server is a valid observation.
+
+## Device model browser (0.2.4)
+
+GET /api/device-model?device=ID&prefix=Device.WiFi.&q=Channel&limit=50&offset=0&group_offset=0
+
+- device: required, bounded non-control UTF-8 identifier.
+- prefix: optional literal dotted object prefix (empty means all roots).
+- q: optional case-insensitive substring search on paths, recursive below prefix.
+  Without q, fields are direct children only; groups count all descendants.
+- limit: 1 to 100, default 50. offset and group_offset are independent,
+  nonnegative and capped at 1,000,000.
+- The response includes device, prefix, search, limit, offset, group_offset,
+  group_total, field_total, groups (name, prefix, count) and fields
+  (path, value, redacted, truncated). Lists are always arrays; an unseen device
+  or not-yet-created model_values table returns zero totals.
+- Field values are limited to 2,048 characters in the response; redact
+  sensitive paths, encrypted values and credential-bearing URLs before JSON
+  serialization. Redacted and unknown values use null, with redacted flag
+  distinguishing them; empty string stays empty.
+- One read-only repeatable-read transaction supplies counts and pages from the
+  same snapshot. Parameterized queries compare literal prefix and constrain
+  device on every query. At most 100 groups and 100 fields per response.
+  A five-second DB context bounds requests. No database or ONT writes.
+- Invalid input: HTTP 400; non-GET: 405; storage unavailable: 503.

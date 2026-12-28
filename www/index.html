@@ -60,7 +60,7 @@
         <button data-view="backup" class="nav-button"><svg><use href="#i-backup"/></svg>Backup &amp; restore</button>
       </nav>
       <div class="sidebar-foot">
-        <span class="caps">v0.2.3</span>
+        <span class="caps">v0.2.4</span>
         <span class="caps">CWMP / TR-069</span>
         <span>Powered by libtrModern</span>
         <span class="muted">Private network workspace</span>
@@ -103,6 +103,17 @@
         <article id="devdetail" class="panel detail-panel" hidden>
           <div class="panel-header"><div><p class="eyebrow">DEVICE DETAILS</p><h2 id="detailId">—</h2><p class="muted">Latest available values and telemetry</p></div><button id="closeDetail" class="icon-button" aria-label="Close device details"><svg><use href="#i-close"/></svg></button></div>
           <div id="detailError" class="message" role="status"></div>
+          <section class="model-explorer" id="modelExplorer" aria-label="Model field explorer">
+            <div class="panel-header"><div><p class="eyebrow">TR-181 MODEL</p><h2>Model field explorer</h2><p class="muted">Browse the values received for this ONT.</p></div><button id="modelRefresh" class="icon-button" aria-label="Refresh model fields"><svg><use href="#i-refresh"/></svg></button></div>
+            <div class="explorer-toolbar"><nav id="modelBreadcrumbs" aria-label="Model groups"></nav><div class="model-search"><svg><use href="#i-search"/></svg><label class="sr-only" for="modelSearch">Search model paths</label><input id="modelSearch" type="search" placeholder="Search model paths" autocomplete="off"></div></div>
+            <p id="modelMessage" class="message model-message" role="status"></p>
+            <div class="model-group-header"><h3>Object groups</h3><span id="modelGroupCount" class="muted">—</span></div>
+            <div id="modelGroups" class="model-groups"></div>
+            <div class="table-footer model-page"><span id="modelGroupPage">—</span><div><button class="secondary" id="prevGroups" disabled>Previous</button><button class="secondary" id="nextGroups" disabled>Next</button></div></div>
+            <div class="model-group-header"><h3>Fields</h3><span id="modelFieldCount" class="muted">—</span></div>
+            <div class="table-wrap"><table class="model-field-table"><thead><tr><th>Parameter path</th><th>Received value</th></tr></thead><tbody id="modelFieldRows"><tr><td colspan="2" class="empty">Loading data…</td></tr></tbody></table></div>
+            <div class="table-footer model-page"><span id="modelFieldPage">—</span><div><button id="prevFields" class="secondary" disabled>Previous</button><button id="nextFields" class="secondary" disabled>Next</button></div></div>
+          </section>
           <div class="detail-grid"><div><h3>Key parameters</h3><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody id="keyRows"></tbody></table></div></div><div><h3>Telemetry</h3><div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody id="detailTelRows"></tbody></table></div></div></div>
         </article>
       </section>

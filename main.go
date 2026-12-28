@@ -353,6 +353,7 @@ func main() {
 	http.HandleFunc("/api/ont", ontHandler)
 	http.HandleFunc("/api/model-values", modelValuesHandler)
 	http.HandleFunc("/api/key-params", keyParamsHandler)
+	http.HandleFunc("/api/device-model", deviceModelHandler)
 	http.HandleFunc("/api/restore", restoreHandler)
 	http.HandleFunc("/cwmp", cwmpHandler)
 	http.HandleFunc("/api/status", statusHandler)

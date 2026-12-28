@@ -32,7 +32,7 @@ function setLanguage(next){
  for(const [n,key,left,right] of staticTexts) if(n.isConnected)n.textContent=left+t(key)+right;
  for(const [el,attr,key] of staticAttrs) if(el.isConnected) el.setAttribute(attr,t(key));
  document.title=t("Modern:ACS | Network workspace");
- renderHeading(); renderStatus(); renderDevices(); renderTelemetry(); renderRates(); renderConnection(); renderDetail();
+ renderHeading(); renderStatus(); renderDevices(); renderTelemetry(); renderRates(); renderConnection(); renderDetail(); renderModelBrowser();
 }
 function renderHeading(){ $("pageTitle").textContent=t(sections[view][0]); $("pageDescription").textContent=t(sections[view][1]); }
 function showView(id, fromHash=false){
@@ -123,8 +123,8 @@ async function refresh(){
 async function refreshRates(){if(ratesBusy)return;ratesBusy=true;try{const v=await json("/api/field-rate");rateData=v&&typeof v.total==="number"?v:null}catch{rateData=null}finally{ratesBusy=false;renderRates()}}
 $("refreshButton").addEventListener("click",()=>{refresh();refreshRates()});
 let detailSeq=0;
-function selectDevice(id){selected=id;detailSeq++;detailData=null;$("devdetail").hidden=false;renderDetail();refreshDetail(id);$("devdetail").scrollIntoView({block:"nearest",behavior:"smooth"})}
-$("closeDetail").addEventListener("click",()=>{selected=null;detailSeq++;detailData=null;$("devdetail").hidden=true});
+function selectDevice(id){selected=id;detailSeq++;detailData=null;$("devdetail").hidden=false;renderDetail();refreshDetail(id);openModelBrowser(id);$("devdetail").scrollIntoView({block:"nearest",behavior:"smooth"})}
+$("closeDetail").addEventListener("click",()=>{selected=null;detailSeq++;detailData=null;closeModelBrowser();$("devdetail").hidden=true});
 function renderDetail(){
  if(selected===null)return;set("detailId",selected);const k=$("keyRows"),r=$("detailTelRows");k.replaceChildren();r.replaceChildren();
  if(!detailData){empty(k,2,"Loading data…");empty(r,2,"Loading data…");set("detailError","");return}
@@ -154,5 +154,70 @@ $("restoreForm").addEventListener("submit",async e=>{
  const btn=$("restoreButton");btn.disabled=true;message("restoreMsg",t("Uploading…"));
  try{await request("/api/restore",{method:"POST",body:await f.arrayBuffer()});message("restoreMsg",t("Backup staged. Restart required."))}catch(e){message("restoreMsg",t("Request failed: {error}",{error:e.message}),true)}finally{btn.disabled=false}
 });
+// Read-only grouped TR-181 explorer. Separate from 5-second device polling.
+let modelPrefix="Device.", modelQ="", modelOffset=0, modelGroupOffset=0, modelResult=null, modelRequest=0, modelAbort=null, modelLoading=false, modelFailure=false, modelDebounce=null;
+const modelLimit=50;
+function openModelBrowser(id){
+ clearTimeout(modelDebounce);modelPrefix="Device.";modelQ="";modelOffset=0;modelGroupOffset=0;modelResult=null;modelFailure=false;$("modelSearch").value="";
+ loadModelBrowser(id);
+}
+function closeModelBrowser(){clearTimeout(modelDebounce);modelRequest++;modelAbort?.abort();modelResult=null;modelLoading=false;modelFailure=false}
+function navigateModel(prefix){clearTimeout(modelDebounce);modelQ=$("modelSearch").value.trim();modelPrefix=prefix;modelOffset=0;modelGroupOffset=0;loadModelBrowser(selected)}
+function renderModelBrowser(){
+ if(selected===null)return;
+ const crumbs=$("modelBreadcrumbs");crumbs.replaceChildren();
+ const crumb=(label,prefix)=>{const b=el("button",label,"model-crumb");b.type="button";b.addEventListener("click",()=>navigateModel(prefix));if(prefix===modelPrefix)b.setAttribute("aria-current","page");return b};
+ crumbs.append(crumb(t("All fields"),""));
+ let path="";for(const part of modelPrefix.split(".").filter(Boolean)){path+=part+".";crumbs.append(el("span","›","crumb-sep"),crumb(part,path))}
+ const groups=$("modelGroups"),rows=$("modelFieldRows");
+ groups.replaceChildren();rows.replaceChildren();
+ $("modelRefresh").disabled=modelLoading;
+ set("modelMessage",modelLoading?t("Loading data…"):modelFailure?t("Model data could not be loaded."):"");
+ $("modelMessage").classList.toggle("fail",modelFailure);
+ if(!modelResult){
+   groups.append(el("p",t(modelLoading?"Loading data…":modelFailure?"Model data could not be loaded.":"No object groups."),"empty"));
+   empty(rows,2,modelLoading?"Loading data…":modelFailure?"Model data could not be loaded.":"No values reported.");
+   for(const id of ["modelGroupCount","modelFieldCount","modelGroupPage","modelFieldPage"])set(id,"—");
+   for(const id of ["prevGroups","nextGroups","prevFields","nextFields"])$(id).disabled=true;
+   return;
+ }
+ const r=modelResult;
+ set("modelGroupCount",t("{n} object groups",{n:number(r.group_total)}));
+ set("modelFieldCount",t("{n} fields",{n:number(r.field_total)}));
+ for(const g of r.groups){const b=el("button",null,"model-group");b.type="button";b.append(icon("model"));const label=el("span",null,"model-group-label");label.append(el("strong",g.name),el("small",t("{n} fields",{n:number(g.count)})));b.append(label,icon("arrow"));b.addEventListener("click",()=>navigateModel(g.prefix));groups.append(b)}
+ if(!r.groups.length)groups.append(el("p",t("No object groups."),"empty"));
+ for(const f of r.fields){const row=el("tr");const pathCell=td(row,f.path);pathCell.classList.add("parameter-path");let value;
+   if(f.redacted)value=t("Hidden (sensitive)");
+   else if(f.value==null)value=t("Unknown value");
+   else if(f.value==="")value=t("Empty value");
+   else value=f.value+(f.truncated?" … ["+t("Truncated")+"]":"");
+   const cell=td(row,value);cell.classList.add("parameter-value");if(f.redacted||f.value==null||f.value==="")cell.classList.add("muted");rows.append(row);
+ }
+ if(!r.fields.length)empty(rows,2,modelQ?"No matching fields.":"No fields directly in this group.");
+ const pageLabel=(offset,total)=>t("{from}–{to} of {total}",{from:number(total?offset+1:0),to:number(Math.min(total,offset+modelLimit)),total:number(total)});
+ set("modelGroupPage",pageLabel(modelGroupOffset,r.group_total));set("modelFieldPage",pageLabel(modelOffset,r.field_total));
+ $("prevGroups").disabled=modelLoading||modelGroupOffset===0;$("nextGroups").disabled=modelLoading||modelGroupOffset+modelLimit>=r.group_total;
+ $("prevFields").disabled=modelLoading||modelOffset===0;$("nextFields").disabled=modelLoading||modelOffset+modelLimit>=r.field_total;
+}
+async function loadModelBrowser(id){
+ if(id===null)return;const seq=++modelRequest;modelAbort?.abort();const controller=new AbortController();modelAbort=controller;
+ modelLoading=true;modelFailure=false;modelResult=null;renderModelBrowser();
+ const params=new URLSearchParams({device:id,prefix:modelPrefix,q:modelQ,limit:String(modelLimit),offset:String(modelOffset),group_offset:String(modelGroupOffset)});
+ const timer=setTimeout(()=>controller.abort(),8000);
+ try{
+   const response=await request("/api/device-model?"+params,{signal:controller.signal});
+   const data=await response.json();
+   if(seq!==modelRequest||id!==selected)return;
+   if(!Array.isArray(data.groups)||!Array.isArray(data.fields)||!Number.isFinite(data.group_total)||!Number.isFinite(data.field_total))throw new Error("invalid response");
+   modelResult=data;
+ }catch{if(seq===modelRequest&&id===selected)modelFailure=true}
+ finally{clearTimeout(timer);if(seq===modelRequest&&id===selected){modelLoading=false;renderModelBrowser()}}
+}
+$("modelSearch").addEventListener("input",()=>{clearTimeout(modelDebounce);modelDebounce=setTimeout(()=>{modelQ=$("modelSearch").value.trim();modelOffset=0;modelGroupOffset=0;loadModelBrowser(selected)},250)});
+$("modelRefresh").addEventListener("click",()=>loadModelBrowser(selected));
+$("prevGroups").addEventListener("click",()=>{modelGroupOffset=Math.max(0,modelGroupOffset-modelLimit);loadModelBrowser(selected)});
+$("nextGroups").addEventListener("click",()=>{modelGroupOffset+=modelLimit;loadModelBrowser(selected)});
+$("prevFields").addEventListener("click",()=>{modelOffset=Math.max(0,modelOffset-modelLimit);loadModelBrowser(selected)});
+$("nextFields").addEventListener("click",()=>{modelOffset+=modelLimit;loadModelBrowser(selected)});
 showView(location.hash.slice(1)||"dash",true);setLanguage(lang);refresh();refreshRates();
 setInterval(refresh,5000);setInterval(refreshRates,1000);

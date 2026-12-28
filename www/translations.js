@@ -781,3 +781,132 @@ window.ACS_I18N = {
     "es": "Panel Modern ACS"
   }
 };
+
+Object.assign(window.ACS_I18N, {
+  "TR-181 MODEL": {
+    "pl": "MODEL TR-181",
+    "de": "TR-181-MODELL",
+    "zh-CN": "TR-181 模型",
+    "es": "MODELO TR-181"
+  },
+  "Model field explorer": {
+    "pl": "Przeglądarka pól modelu",
+    "de": "Modellfeld-Browser",
+    "zh-CN": "模型字段浏览器",
+    "es": "Explorador de campos"
+  },
+  "Browse the values received for this ONT.": {
+    "pl": "Przeglądaj wartości odebrane z tego ONT.",
+    "de": "Für dieses ONT empfangene Werte durchsuchen.",
+    "zh-CN": "浏览此 ONT 已接收的值。",
+    "es": "Explora los valores recibidos de esta ONT."
+  },
+  "Refresh model fields": {
+    "pl": "Odśwież pola modelu",
+    "de": "Modellfelder aktualisieren",
+    "zh-CN": "刷新模型字段",
+    "es": "Actualizar campos del modelo"
+  },
+  "Model groups": {
+    "pl": "Grupy modelu",
+    "de": "Modellgruppen",
+    "zh-CN": "模型分组",
+    "es": "Grupos del modelo"
+  },
+  "Search model paths": {
+    "pl": "Szukaj ścieżek modelu",
+    "de": "Modellpfade suchen",
+    "zh-CN": "搜索模型路径",
+    "es": "Buscar rutas del modelo"
+  },
+  "Object groups": {
+    "pl": "Grupy obiektów",
+    "de": "Objektgruppen",
+    "zh-CN": "对象分组",
+    "es": "Grupos de objetos"
+  },
+  "Fields": {
+    "pl": "Pola",
+    "de": "Felder",
+    "zh-CN": "字段",
+    "es": "Campos"
+  },
+  "Parameter path": {
+    "pl": "Ścieżka parametru",
+    "de": "Parameterpfad",
+    "zh-CN": "参数路径",
+    "es": "Ruta del parámetro"
+  },
+  "Received value": {
+    "pl": "Odebrana wartość",
+    "de": "Empfangener Wert",
+    "zh-CN": "已接收值",
+    "es": "Valor recibido"
+  },
+  "All fields": {
+    "pl": "Wszystkie pola",
+    "de": "Alle Felder",
+    "zh-CN": "所有字段",
+    "es": "Todos los campos"
+  },
+  "Model data could not be loaded.": {
+    "pl": "Nie udało się wczytać danych modelu.",
+    "de": "Modelldaten konnten nicht geladen werden.",
+    "zh-CN": "无法加载模型数据。",
+    "es": "No se pudieron cargar los datos del modelo."
+  },
+  "No object groups.": {
+    "pl": "Brak grup obiektów.",
+    "de": "Keine Objektgruppen.",
+    "zh-CN": "没有对象分组。",
+    "es": "No hay grupos de objetos."
+  },
+  "{n} object groups": {
+    "pl": "Grupy: {n}",
+    "de": "{n} Objektgruppen",
+    "zh-CN": "{n} 个对象分组",
+    "es": "{n} grupos de objetos"
+  },
+  "{n} fields": {
+    "pl": "Pola: {n}",
+    "de": "{n} Felder",
+    "zh-CN": "{n} 个字段",
+    "es": "{n} campos"
+  },
+  "Hidden (sensitive)": {
+    "pl": "Ukryta (dane wrażliwe)",
+    "de": "Ausgeblendet (vertraulich)",
+    "zh-CN": "已隐藏（敏感信息）",
+    "es": "Oculto (sensible)"
+  },
+  "Unknown value": {
+    "pl": "Nieznana wartość",
+    "de": "Unbekannter Wert",
+    "zh-CN": "未知值",
+    "es": "Valor desconocido"
+  },
+  "Empty value": {
+    "pl": "Pusta wartość",
+    "de": "Leerer Wert",
+    "zh-CN": "空值",
+    "es": "Valor vacío"
+  },
+  "Truncated": {
+    "pl": "Skrócona",
+    "de": "Gekürzt",
+    "zh-CN": "已截断",
+    "es": "Truncado"
+  },
+  "No matching fields.": {
+    "pl": "Brak pasujących pól.",
+    "de": "Keine passenden Felder.",
+    "zh-CN": "没有匹配字段。",
+    "es": "No hay campos coincidentes."
+  },
+  "No fields directly in this group.": {
+    "pl": "Brak pól bezpośrednio w tej grupie.",
+    "de": "Keine direkten Felder in dieser Gruppe.",
+    "zh-CN": "此分组中没有直接字段。",
+    "es": "No hay campos directos en este grupo."
+  }
+});

@@ -28,3 +28,12 @@ mocked add/restore and backup, and partial error handling. Go unit tests verify
 rolling counters, wraparound, concurrency and HTTP method restrictions. Doxygen
 generates this HTML documentation from Markdown sources; Go APIs are documented
 manually rather than claiming unsupported automated Go extraction.
+
+## Per-device field explorer
+
+A read-only PostgreSQL snapshot groups paths by the next literal object segment.
+The UI fetches only the current page; explicit refresh and cancellation prevent
+stale device/group responses. The backend returns JSON rather than interpolated
+HTML and masks known sensitive patterns. The browser uses text nodes. Tests
+cover subgroups, paging, literal wildcard characters, other-device isolation,
+missing data and redaction using a session-local PostgreSQL temporary fixture.

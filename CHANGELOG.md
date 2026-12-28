@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 — 2026-12-28
+- Feature #7: selected-ONT TR-181 field explorer with hierarchical object/instance groups, path breadcrumbs, recursive path search and independent group/value pagination.
+- Read-only bounded model browser API returns only received model values; distinguishes unknown, empty, redacted and truncated values.
+- Conservative masking of known sensitive parameter names, encrypted values and credential-bearing URLs.
+- PostgreSQL temporary-table integration tests and grouped browser regression in all five locale-capable UI modes.
+
 ## 0.2.3 — 2026-12-28
 - Feature #4: English, Polish, German, Simplified Chinese and Spanish interface,
   locale formatting, persisted selector and localized client messages.

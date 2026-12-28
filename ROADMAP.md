@@ -7,3 +7,6 @@
 
 ## Completed in 0.2.3
 - Responsive workspace (#2), committed-field counters (#3), five UI locales (#4), Doxygen (#5).
+
+## Completed in 0.2.4
+- Grouped per-ONT TR-181 value browser (#7); read-only inspection.

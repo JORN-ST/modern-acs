@@ -41,3 +41,22 @@ Use a properly trusted certificate for normal browser access. Static files are
 served directly from www, while field throughput requires the 0.2.2+ Go binary.
 Use Playwright tests with mock API responses for regression checks; never test
 add/restore against a live production device.
+
+## Model field explorer (0.2.4)
+Open Devices, select the ONT's ID, and browse the **Model field explorer**.
+The initial view opens Device. and lists immediate groups such as DeviceInfo,
+IP, Ethernet and WiFi, when values have actually been received. Group tiles
+show descendant field counts. Click an object or numbered instance to drill down;
+breadcrumbs let you return to any ancestor or All fields. Numeric instance
+groups sort numerically by digit length then name. Search matches parameter
+paths recursively within the current group; return to All fields for global
+search. Group and field pages are independent (50 rows per page); refresh
+explicitly obtains the latest snapshot. Empty groups and unavailable values are
+not fabricated. Values are read-only; existing key-parameter and telemetry
+panels stay available below the explorer.
+
+Empty text and database NULL are distinguished; recognized sensitive values are
+hidden, and long returned values are marked truncated. Paths remain visible.
+The heuristic redaction covers known password/key/secret/token/credential,
+PIN/passphrase paths, encrypted values and URLs with userinfo. This is not a
+general secrets scanner or replacement for private-network access control.

@@ -3,10 +3,11 @@
 Go ACS server for TR-069 devices based on libtrModern, with a responsive
 network workspace and TimescaleDB/PostgreSQL telemetry.
 
-**Current version: 0.2.3** (cumulative 0.2.1, 0.2.2, 0.2.3 feature increments).
+**Current version: 0.2.4**.
 
 - Drive-inspired independent visual design, desktop sidebar, mobile drawer,
   device search, pagination, device details, telemetry, status and forms.
+- Selected-ONT field explorer: nested TR-181 groups, path search, paged fields, conservative sensitive-value redaction.
 - Live model-field counts for the last approximately 1 second, 1 minute and
   process-lifetime total; successful committed model value updates only.
 - UI languages: English, Polish, German, Simplified Chinese and Spanish.
@@ -26,6 +27,8 @@ credentials or keys.
 ```bash
 go build -o modern-acs .
 go test -race fields.go fields_test.go
+# Model browser integration uses an isolated PostgreSQL temporary table:
+# ACS_MODEL_TEST_DSN=<isolated test DSN> go test -race -run TestModelBrowser .
 npm ci
 npx playwright install chromium
 npx playwright test

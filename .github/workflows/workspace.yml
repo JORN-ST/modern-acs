@@ -19,6 +19,20 @@ jobs:
       - run: npm test
   metrics:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: acs_test
+          POSTGRES_USER: acs_test
+          POSTGRES_PASSWORD: acs_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U acs_test -d acs_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -38,6 +52,10 @@ jobs:
           sudo cp -r libtrModern-ci/include /home/andrzej/libcwmp/
           sudo cp libtrModern-ci/build/libtrmodern.a /home/andrzej/libcwmp/build-gcc/
       - run: go test -race -run 'TestFieldRates|TestFieldRateEndpoint|TestModelFieldCommitAccounting' -v .
+      - name: Model-browser PostgreSQL integration
+        env:
+          ACS_MODEL_TEST_DSN: postgres://acs_test:acs_test@127.0.0.1:5432/acs_test?sslmode=disable
+        run: go test -race -count=1 -run TestModelBrowser -v .
       - run: go build -o /tmp/modern-acs .
   doxygen:
     runs-on: ubuntu-24.04
@@ -47,5 +65,5 @@ jobs:
       - run: mkdir -p build/docs && doxygen Doxyfile && test -s build/docs/html/index.html
       - uses: actions/upload-artifact@v4
         with:
-          name: modern-acs-doxygen-0.2.3
+          name: modern-acs-doxygen-0.2.4
           path: build/docs/html/
