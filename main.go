@@ -12,6 +12,7 @@ package main
 */
 import "C"
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -20,7 +21,6 @@ import (
 	"os"
 	"strings"
 	"time"
-	"unsafe"
 )
 
 func validSerial(id string) bool {
@@ -36,43 +36,6 @@ func validSerial(id string) bool {
 	return true
 }
 
-func cwmpHandler(w http.ResponseWriter, r *http.Request) {
-	body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-	if !strings.Contains(string(body), "</soap:Envelope>") {
-		statErr++
-		log.Printf("CWMP transmission error: truncated envelope")
-		http.Error(w, "transmission error: truncated CWMP envelope", http.StatusBadRequest)
-		return
-	}
-	var msg C.trm_message_t
-	cbody := C.CString(string(body))
-	defer C.free(unsafe.Pointer(cbody))
-	rc := C.trm_codec_parse(cbody, C.size_t(len(body)), &msg)
-	if rc != 0 {
-		statErr++
-		http.Error(w, "bad CWMP", http.StatusBadRequest)
-		return
-	}
-	id := C.GoString(&msg.id[0])
-	log.Printf("CWMP rpc=%d id=%s names=%d", int(msg.rpc), id, int(msg.name_count))
-	if !validSerial(id) {
-		statRejected++
-		log.Printf("CWMP REJECTED no/invalid serial id=%s", id)
-		http.Error(w, "rejected: missing or invalid serial number", http.StatusForbidden)
-		return
-	}
-	store.Touch(id)
-	statOK++
-	buf := make([]byte, 4096)
-	cid := C.CString(id)
-	defer C.free(unsafe.Pointer(cid))
-	n := C.trm_codec_write_inform_response((*C.char)(unsafe.Pointer(&buf[0])), C.size_t(len(buf)), cid)
-	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
-	w.Write(buf[:n])
-}
-
-var statOK, statErr, statRejected int64
-
 func modelHandler(w http.ResponseWriter, r *http.Request) {
 	// wymiana calego modelu: lista parametrow z libtrModern przez API
 	w.Header().Set("Content-Type", "application/json")
@@ -81,8 +44,8 @@ func modelHandler(w http.ResponseWriter, r *http.Request) {
 
 func statusHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"lib":"%s","codec":%d,"model":"Device:2.14","params":3832,"ok":%d,"errors":%d,"rejected":%d,"devices":%d,"uptime_s":%d}`,
-		C.GoString(C.trmodern_version()), int(C.trmodern_codec_version()), statOK, statErr, statRejected, len(store.Devices()), int(time.Since(startTime).Seconds()))
+	sessions := cwmpSessions.stats()
+	json.NewEncoder(w).Encode(map[string]any{"lib": C.GoString(C.trmodern_version()), "codec": int(C.trmodern_codec_version()), "model": "Device:2.14", "params": 3832, "ok": statOK.Load(), "errors": statErr.Load(), "rejected": statRejected.Load(), "devices": len(store.Devices()), "uptime_s": int(time.Since(startTime).Seconds()), "active_sessions": sessions.Active, "buffered_bytes": sessions.Buffered, "expired_sessions": sessions.Expired, "started_sessions": sessions.Started})
 }
 
 var store *Store
@@ -282,13 +245,13 @@ func modelValuesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 	if _, err := tx.ExecContext(r.Context(), `CREATE TABLE IF NOT EXISTS model_values(
-		device TEXT, param TEXT, value TEXT, PRIMARY KEY(device,param))`); err != nil {
+		device TEXT, param TEXT, value TEXT, value_type TEXT, PRIMARY KEY(device,param))`); err != nil {
 		http.Error(w, "model values storage unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	for k, v := range payload.Values {
-		if _, err := tx.ExecContext(r.Context(), `INSERT INTO model_values(device,param,value) VALUES($1,$2,$3)
-			ON CONFLICT(device,param) DO UPDATE SET value=EXCLUDED.value`, payload.Device, k, v); err != nil {
+		if _, err := tx.ExecContext(r.Context(), `INSERT INTO model_values(device,param,value,value_type) VALUES($1,$2,$3,NULL)
+			ON CONFLICT(device,param) DO UPDATE SET value=EXCLUDED.value,value_type=NULL`, payload.Device, k, v); err != nil {
 			http.Error(w, "model values storage failed", http.StatusServiceUnavailable)
 			return
 		}
@@ -355,6 +318,7 @@ func main() {
 	http.HandleFunc("/api/key-params", keyParamsHandler)
 	http.HandleFunc("/api/device-model", deviceModelHandler)
 	http.HandleFunc("/api/restore", restoreHandler)
+	go cwmpSessions.sweep(context.Background())
 	http.HandleFunc("/cwmp", cwmpHandler)
 	http.HandleFunc("/api/status", statusHandler)
 	http.HandleFunc("/api/field-rate", fieldRateHandler)
@@ -369,5 +333,6 @@ func main() {
 		key = "key.pem"
 	}
 	log.Printf("modern-acs HTTPS on :8443")
-	log.Fatal(http.ListenAndServeTLS(":8443", cert, key, nil))
+	server := &http.Server{Addr: ":8443", ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+	log.Fatal(server.ListenAndServeTLS(cert, key))
 }

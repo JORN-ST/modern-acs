@@ -37,8 +37,12 @@ func NewStore(path string) (*Store, error) {
 		CREATE TABLE IF NOT EXISTS telemetry(
 		time TIMESTAMPTZ NOT NULL, device TEXT, param TEXT, value DOUBLE PRECISION);
 		CREATE TABLE IF NOT EXISTS rpc_queue(
-		id BIGSERIAL PRIMARY KEY, device TEXT, rpc TEXT, created BIGINT);`)
+		id BIGSERIAL PRIMARY KEY, device TEXT, rpc TEXT, created BIGINT);
+ CREATE TABLE IF NOT EXISTS model_values(device TEXT,param TEXT,value TEXT,value_type TEXT,PRIMARY KEY(device,param));
+ ALTER TABLE model_values ADD COLUMN IF NOT EXISTS value_type TEXT;
+ CREATE TABLE IF NOT EXISTS cwmp_completed(session_hash TEXT PRIMARY KEY,device TEXT NOT NULL,field_count INTEGER NOT NULL,completed_at TIMESTAMPTZ NOT NULL DEFAULT now());`)
 	if err != nil {
+		db.Close()
 		return nil, err
 	}
 	return &Store{devices: map[string]*Device{}, db: db}, nil
@@ -59,7 +63,9 @@ func (s *Store) Touch(id string) *Device {
 	if err != nil {
 		log.Printf("store touch: %v", err)
 	}
-	return d
+	copy := *d
+	copy.Queue = append([]string(nil), d.Queue...)
+	return &copy
 }
 
 func (s *Store) Enqueue(device, rpc string) {
@@ -77,7 +83,9 @@ func (s *Store) Devices() []*Device {
 	defer s.mu.Unlock()
 	out := make([]*Device, 0, len(s.devices))
 	for _, d := range s.devices {
-		out = append(out, d)
+		copy := *d
+		copy.Queue = append([]string(nil), d.Queue...)
+		out = append(out, &copy)
 	}
 	return out
 }
