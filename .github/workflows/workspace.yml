@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: JORN-ST/libtrModern
-          ref: c223b574c11ac4e0902af3a121ba1fcd379373d6
+          ref: 261785d38bb20174d56c5bda5431ef94590bab23
           path: libtrModern-ci
       - name: Build pinned C dependency
         run: |
