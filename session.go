@@ -37,7 +37,8 @@ func NewStore(path string) (*Store, error) {
 		CREATE TABLE IF NOT EXISTS telemetry(
 		time TIMESTAMPTZ NOT NULL, device TEXT, param TEXT, value DOUBLE PRECISION);
 		CREATE TABLE IF NOT EXISTS rpc_queue(
-		id BIGSERIAL PRIMARY KEY, device TEXT, rpc TEXT, created BIGINT);`)
+		id BIGSERIAL PRIMARY KEY, device TEXT, rpc TEXT, created BIGINT, payload TEXT);
+		ALTER TABLE rpc_queue ADD COLUMN IF NOT EXISTS payload TEXT;`)
 	if err != nil {
 		return nil, err
 	}
@@ -78,6 +79,60 @@ func (s *Store) Devices() []*Device {
 	out := make([]*Device, 0, len(s.devices))
 	for _, d := range s.devices {
 		out = append(out, d)
+	}
+	return out
+}
+
+func (s *Store) EnqueueWithPayload(device, rpc, payload string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d, ok := s.devices[device]; ok {
+		d.Queue = append(d.Queue, rpc)
+	}
+	_, _ = s.db.Exec(`INSERT INTO rpc_queue(device,rpc,created,payload) VALUES($1,$2,$3,$4)`,
+		device, rpc, time.Now().Unix(), payload)
+}
+
+func (s *Store) QueueLen(device string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d, ok := s.devices[device]; ok {
+		return len(d.Queue)
+	}
+	return 0
+}
+
+// NextQueued pops the oldest queued RPC for a device.
+func (s *Store) NextQueued(device string) (rpc, payload string, ok bool) {
+	var id int64
+	err := s.db.QueryRow(`SELECT id,rpc,COALESCE(payload,'') FROM rpc_queue WHERE device=$1 ORDER BY id LIMIT 1`, device).Scan(&id, &rpc, &payload)
+	if err != nil {
+		return "", "", false
+	}
+	_, _ = s.db.Exec(`DELETE FROM rpc_queue WHERE id=$1`, id)
+	s.mu.Lock()
+	if d, exists := s.devices[device]; exists && len(d.Queue) > 0 {
+		d.Queue = d.Queue[1:]
+	}
+	s.mu.Unlock()
+	return rpc, payload, true
+}
+
+// SetModelValue / ModelValues back Get/SetParameterValues.
+func (s *Store) SetModelValue(device, param, value string) {
+	_, _ = s.db.Exec(`CREATE TABLE IF NOT EXISTS model_values(device TEXT,param TEXT,value TEXT,PRIMARY KEY(device,param))`)
+	_, _ = s.db.Exec(`INSERT INTO model_values(device,param,value) VALUES($1,$2,$3) ON CONFLICT(device,param) DO UPDATE SET value=EXCLUDED.value`, device, param, value)
+}
+
+func (s *Store) ModelValues(device string, names []string) map[string]string {
+	out := map[string]string{}
+	for _, n := range names {
+		var v string
+		if err := s.db.QueryRow(`SELECT value FROM model_values WHERE device=$1 AND param=$2`, device, n).Scan(&v); err == nil {
+			out[n] = v
+		} else {
+			out[n] = ""
+		}
 	}
 	return out
 }

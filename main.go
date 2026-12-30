@@ -63,6 +63,9 @@ func cwmpHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	store.Touch(id)
 	statOK++
+	if handleCWMP(w, &msg, id) {
+		return
+	}
 	buf := make([]byte, 4096)
 	cid := C.CString(id)
 	defer C.free(unsafe.Pointer(cid))
@@ -100,30 +103,9 @@ func devicesHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, "]")
 }
 
-func backupHandler(w http.ResponseWriter, r *http.Request) {
-	// pobranie pliku bazy SQLite
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", "attachment; filename=modern-acs-backup.db")
-	http.ServeFile(w, r, "modern-acs.db")
-}
+func backupHandler(w http.ResponseWriter, r *http.Request) { pgDumpBackup(w, r) }
 
-func restoreHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "POST only", http.StatusMethodNotAllowed)
-		return
-	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
-	if err != nil || len(body) < 16 || string(body[:15]) != "SQLite format 3" {
-		http.Error(w, "nieprawidlowy plik SQLite", 400)
-		return
-	}
-	if err := os.WriteFile("modern-acs.db.restore", body, 0644); err != nil {
-		http.Error(w, err.Error(), 500)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"restored_bytes":%d,"note":"restart serwera aby zastosowac"}`, len(body))
-}
+func restoreHandler(w http.ResponseWriter, r *http.Request) { pgRestore(w, r) }
 
 func profilesHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -347,6 +329,7 @@ func main() {
 	http.HandleFunc("/api/devices", devicesHandler)
 	http.HandleFunc("/api/model", modelHandler)
 	http.HandleFunc("/api/backup", backupHandler)
+	http.HandleFunc("/api/rpc", rpcHandler)
 	http.HandleFunc("/api/profiles", profilesHandler)
 	http.HandleFunc("/api/telemetry", telemetryHandler)
 	http.HandleFunc("/api/device-telemetry", deviceTelemetryHandler)
@@ -368,6 +351,11 @@ func main() {
 	if key == "" {
 		key = "key.pem"
 	}
-	log.Printf("modern-acs HTTPS on :8443")
-	log.Fatal(http.ListenAndServeTLS(":8443", cert, key, nil))
+	tlsCfg, err := tlsConfigFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := &http.Server{Addr: ":8443", TLSConfig: tlsCfg}
+	log.Printf("modern-acs HTTPS on :8443 (mutual TLS: %v)", tlsCfg != nil)
+	log.Fatal(srv.ListenAndServeTLS(cert, key))
 }

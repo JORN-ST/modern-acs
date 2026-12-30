@@ -10,3 +10,7 @@
 
 ## Completed in 0.2.4
 - Grouped per-ONT TR-181 value browser (#7); read-only inspection.
+
+## Done
+- [x] Get/SetParameterValues, Download/Reboot queue, profile application
+- [x] TimescaleDB backup via pg_dump, mutual TLS option

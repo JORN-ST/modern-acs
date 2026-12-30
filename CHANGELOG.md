@@ -29,3 +29,9 @@ The above three feature increments are delivered together in v0.2.3.
 - Go ACS server, English mobile panel, TimescaleDB telemetry.
 - Profiles per device group, LAN/WAN/VLAN, AES-256-GCM.
 - Serial validation, rejection counters, 1000 ONT simulator.
+
+## Unreleased
+- CWMP Get/SetParameterValues against stored model values; queued Download/Reboot/Get/SetParameterValues delivered on the next Inform via POST /api/rpc.
+- Device profiles are applied as SetParameterValues on Inform when the queue is empty.
+- Backup/restore now use pg_dump/psql against TimescaleDB instead of a SQLite file.
+- Optional mutual TLS: set TLS_CLIENT_CA to require client certificates.

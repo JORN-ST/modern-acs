@@ -44,3 +44,7 @@ tracked separately; do not infer production readiness from a dashboard test.
 [Workspace guide](docs/WORKSPACE.md) · [HTTP API and metrics](docs/API.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) ·
 [Roadmap](ROADMAP.md) · [Development policy](DEVELOPMENT_POLICY.md).
+
+## CWMP RPC queue, backup, mutual TLS
+
+`POST /api/rpc` with `{"device":"...","rpc":"Reboot|Download|GetParameterValues|SetParameterValues","payload":{...}}` queues an RPC delivered on the device's next Inform. Inbound Get/SetParameterValues read and write stored model values. Device profiles are applied as SetParameterValues on Inform. `/api/backup` streams a `pg_dump` of the TimescaleDB database and `/api/restore` applies a SQL dump with `psql`. Set `TLS_CLIENT_CA` to a CA bundle to require client certificates (mutual TLS).
